@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo ER — POS Retail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0c1322; --card:#ffffff; --line:#e6e9f0; --muted:#6b7488;
+    --accent:#0fae7e; --accent-d:#0a8c65;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Plus Jakarta Sans',sans-serif; color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 12% -8%, #15324f 0%, #0c1322 46%, #070d18 100%);
+    min-height:100vh; padding:40px 20px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px;color:#fff}
+  .logo{font-size:30px}
+  h1{font-family:'Sora';font-weight:800;font-size:26px;margin:0;letter-spacing:-.5px}
+  .sub{color:#9fb0c9;margin:2px 0 26px;font-size:14px}
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 24px 60px rgba(4,10,22,.45);padding:26px 22px;overflow:auto
+  }
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin:18px 2px 0;color:#cdd8ea;font-size:13px}
+  .legend b{color:#fff}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(15,174,126,.14);
+    color:#7ff0c8;border:1px solid rgba(15,174,126,.4);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600}
+  .mermaid{font-family:'Plus Jakarta Sans'!important}
+  footer{color:#7e8aa3;font-size:12px;text-align:center;margin-top:22px}
+  .hint{margin-top:10px;font-size:12px;color:#9fb0c9}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="logo">🛒</span>
+      <div>
+        <h1>Modelo Entidad–Relación · POS Retail</h1>
+      </div>
+    </header>
+    <p class="sub">Análisis de Sistemas I — esquema completo de los módulos de Seguridad, Ventas, Compras y Kardex.</p>
+
+    <div class="panel">
+      <pre class="mermaid">
+erDiagram
+    USUARIOS ||--o{ VENTAS  : registra
+    USUARIOS ||--o{ COMPRAS : registra
+    USUARIOS ||--o{ DEVOLUCIONES_COMPRA : registra
+    CATEGORIAS ||--o{ PRODUCTOS : agrupa
+    CLIENTES   ||--o{ VENTAS   : "compra"
+    PROVEEDORES||--o{ COMPRAS  : "vende"
+    VENTAS  ||--|{ VENTA_DETALLE : contiene
+    VENTAS  ||--o{ PAGOS         : "paga"
+    PRODUCTOS ||--o{ VENTA_DETALLE : "en"
+    COMPRAS ||--|{ COMPRA_DETALLE : contiene
+    PRODUCTOS ||--o{ COMPRA_DETALLE : "en"
+    COMPRAS ||--o{ DEVOLUCIONES_COMPRA : genera
+    DEVOLUCIONES_COMPRA ||--|{ DEVOLUCION_COMPRA_DETALLE : contiene
+    PRODUCTOS ||--o{ DEVOLUCION_COMPRA_DETALLE : "en"
+    PRODUCTOS ||--o{ KARDEX : "mueve"
+
+    USUARIOS {
+        int id PK
+        varchar username UK
+        varchar email
+        varchar password_hash
+        enum rol
+        int intentos_fallidos
+        tinyint bloqueado
+        varchar token_recuperacion
+    }
+    CATEGORIAS { int id PK
+        varchar nombre }
+    PRODUCTOS {
+        int id PK
+        varchar codigo UK
+        int categoria_id FK
+        decimal precio_compra
+        decimal precio_venta
+        int stock
+        int stock_minimo
+    }
+    PROVEEDORES { int id PK
+        varchar nombre
+        varchar nit }
+    CLIENTES { int id PK
+        varchar nombre
+        varchar nit }
+    COMPRAS {
+        int id PK
+        int proveedor_id FK
+        int usuario_id FK
+        enum tipo
+        decimal total
+    }
+    COMPRA_DETALLE {
+        int id PK
+        int compra_id FK
+        int producto_id FK
+        int cantidad
+        decimal subtotal
+    }
+    DEVOLUCIONES_COMPRA {
+        int id PK
+        int compra_id FK
+        int usuario_id FK
+        varchar motivo
+        decimal total
+    }
+    DEVOLUCION_COMPRA_DETALLE {
+        int id PK
+        int devolucion_id FK
+        int producto_id FK
+        int cantidad
+        decimal subtotal
+    }
+    VENTAS {
+        int id PK
+        int cliente_id FK
+        int usuario_id FK
+        enum tipo
+        decimal total
+    }
+    VENTA_DETALLE {
+        int id PK
+        int venta_id FK
+        int producto_id FK
+        int cantidad
+        decimal subtotal
+    }
+    PAGOS {
+        int id PK
+        int venta_id FK
+        decimal monto
+        enum metodo
+    }
+    KARDEX {
+        int id PK
+        int producto_id FK
+        enum tipo_movimiento
+        enum origen
+        int referencia_id
+        int cantidad
+        int saldo
+    }
+      </pre>
+    </div>
+
+    <div class="legend">
+      <span class="pill">PK · llave primaria</span>
+      <span class="pill">FK · llave foránea</span>
+      <span class="pill">UK · valor único</span>
+      <span><b>||--o{</b> uno a muchos</span>
+      <span><b>||--|{</b> uno a uno-o-muchos</span>
+    </div>
+    <p class="hint">💡 Para exportarlo como imagen: abre esta página, haz captura de pantalla, o pega el código Mermaid de <code>docs/modelo-er.md</code> en <b>mermaid.live</b>.</p>
+
+    <footer>POS Retail · Modelo generado a partir de <code>sql/pos_retail.sql</code></footer>
+  </div>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad:true,
+      theme:'base',
+      themeVariables:{
+        fontFamily:'Plus Jakarta Sans, sans-serif',
+        primaryColor:'#eafff6',
+        primaryBorderColor:'#0fae7e',
+        primaryTextColor:'#0c1322',
+        lineColor:'#0a8c65',
+        tertiaryColor:'#f5f8ff'
+      }
+    });
+  </script>
+</body>
+</html>
